@@ -1,5 +1,4 @@
 use "@/core"
-use "@/math"
 use "@/posix"
 
 use "./src/config"
@@ -9,6 +8,7 @@ use "./src/scene"
 use "./src/camera"
 use "./src/trace"
 
+
 FRAMES  i32 = 72
 SAMPLES i32 = 48
 W       i32 = 1280
@@ -16,7 +16,7 @@ H       i32 = 720
 RADIUS  f64 = 4.7
 
 fn byte(value f64) char:
-    return ((255.99 * math::sqrt(math::fmin(value, 1.0))) as i32) as char
+    return ((255.99 * cstd::sqrt(cstd::fmin(value, 1.0))) as i32) as char
 
 fn frame_name(index i32) String:
     name String = String::create("frames/frame_")
@@ -43,11 +43,11 @@ fn main() i32:
     header += "\n255\n"
 
     for frame in Range::create(first, FRAMES, step):
-        angle f64 = 0.6 * math::sin((frame as f64) * 2.0 * PI / (FRAMES as f64))
-        camera.position = { 
-            x: RADIUS * math::sin(angle), 
-            y: 1.35, 
-            z: RADIUS * math::cos(angle) 
+        angle f64 = 0.6 * cstd::sin((frame as f64) * 2.0 * cstd::PI / (FRAMES as f64))
+        camera.position = {
+            x: RADIUS * cstd::sin(angle),
+            y: 1.35,
+            z: RADIUS * cstd::cos(angle)
         }
         camera.yaw = angle
         camera.update()
@@ -59,13 +59,34 @@ fn main() i32:
                 for s in Range::create(0, SAMPLES):
                     color += trace(&scene, camera.ray_for(x, y))
                 color = color / (SAMPLES as f64)
-                pixels.append(byte(color.x))
-                pixels.append(byte(color.y))
-                pixels.append(byte(color.z))
+                pixels.push(byte(color.x))
+                pixels.push(byte(color.y))
+                pixels.push(byte(color.z))
 
-        file fs::File = fs::File::create(frame_name(frame), "w")
-        file.write(header)
-        file.write(pixels)
+        file File
+        match File::create(frame_name(frame), "w"):
+            case fail(e):
+                io::err(e.chars())
+                return 1
+            case pending():
+                return 1
+            case ok(f):
+                file = f
+
+        match file.write(header):
+            case fail(e):
+                io::err(e.chars())
+                return 1
+            case pending():
+                return 1
+            case ok(_):
+        match file.write(pixels):
+            case fail(e):
+                io::err(e.chars())
+                return 1
+            case pending():
+                return 1
+            case ok(_):
         file.close()
         io::out($"frame {frame + 1}/{FRAMES}\n")
     return 0

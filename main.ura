@@ -1,0 +1,132 @@
+use "@/core"
+use "@/graphics"
+
+use "./src/config"
+use "./src/math"
+use "./src/shapes"
+use "./src/scene"
+use "./src/camera"
+use "./src/trace"
+
+// module state so @run jobs have zero captures (submit, not sync call)
+scene Scene
+camera Camera
+accumulated Array<Vec3>
+pixels Array<Color>
+inv f64
+
+fn to_pixel(c Vec3) Color:
+    return Color::create(channel(c.x), channel(c.y), channel(c.z), 255)
+
+fn frame_ms(start cstd::timespec) i64:
+    now cstd::timespec
+    cstd::clock_gettime(cstd::CLOCK_MONOTONIC, &now)
+    return (now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000
+
+fn sample_band(start i32):
+    y i32 = start
+    while y < HEIGHT:
+        for x in Range::create(0, WIDTH):
+            i i32 = y * WIDTH + x
+            accumulated[i] += trace(&scene, camera.ray_for(x, y))
+            pixels[i] = to_pixel(accumulated[i] * inv)
+        y += WORKERS
+
+fn main() i32:
+    match Window::create("ura raytracer", WIDTH, HEIGHT):
+        case fail(e):
+            io::err(e.chars())
+            return 1
+        case pending():
+            return 1
+        case ok(window):
+            arena Heap = Heap::arena(1024 * 1024)
+            workers Pool = Pool::async(WORKERS)
+            @heap arena:
+            scene = Scene::create()
+            camera = Camera::create(WIDTH, HEIGHT)
+
+            accumulated.reserve(WIDTH * HEIGHT)
+            accumulated.resize(WIDTH * HEIGHT)
+            pixels.reserve(WIDTH * HEIGHT)
+            pixels.resize(WIDTH * HEIGHT)
+            samples i32 = 0
+            event Event
+
+            while window.is_open():
+                changed bool = False
+                while window.poll(&event):
+                    if event.kind != EventKind::KEY_DOWN:
+                        continue
+                    step Vec3
+                    match event.key:
+                        case Key::ESCAPE:
+                            window.close()
+                        case Key::R:
+                            camera.reset()
+                            changed = True
+                        case Key::UP:
+                            step = {x: 0.0, y: CAMERA_STEP, z: 0.0}
+                        case Key::DOWN:
+                            step = {x: 0.0, y: -CAMERA_STEP, z: 0.0}
+                        case Key::LEFT:
+                            step = {x: -CAMERA_STEP, y: 0.0, z: 0.0}
+                        case Key::RIGHT:
+                            step = {x: CAMERA_STEP, y: 0.0, z: 0.0}
+                        case Key::PAGE_UP:
+                            step = {x: 0.0, y: 0.0, z: -CAMERA_STEP}
+                        case Key::PAGE_DOWN:
+                            step = {x: 0.0, y: 0.0, z: CAMERA_STEP}
+                        default:
+                            continue
+                    if step.length_squared() > 0.0:
+                        camera.move(step)
+                        changed = True
+
+                if changed:
+                    samples = 0
+                    dark Vec3
+                    for i in Range::create(0, WIDTH * HEIGHT):
+                        accumulated[i] = dark
+
+                started cstd::timespec
+                cstd::clock_gettime(cstd::CLOCK_MONOTONIC, &started)
+                samples += 1
+                inv = 1.0 / (samples as f64)
+
+                @run workers:
+                sample_band(0)
+                @end
+                @run workers:
+                sample_band(1)
+                @end
+                @run workers:
+                sample_band(2)
+                @end
+                @run workers:
+                sample_band(3)
+                @end
+                @run workers:
+                sample_band(4)
+                @end
+                @run workers:
+                sample_band(5)
+                @end
+                @run workers:
+                sample_band(6)
+                @end
+                @run workers:
+                sample_band(7)
+                @end
+                workers.wait()
+
+                match window.draw(&pixels):
+                    case fail(e):
+                        io::err(e.chars())
+                        return 1
+                    case pending():
+                    case ok(_):
+                window.present()
+                window.set_title($"{frame_ms(started)} ms | {samples} samples | {WORKERS} workers")
+            @end
+    return 0

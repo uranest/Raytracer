@@ -15,7 +15,7 @@ fn sky(direction Vec3) Vec3:
 fn reflectance(cosine f64, eta f64) f64:
     r0 f64 = (1.0 - eta) / (1.0 + eta)
     r0 = r0 * r0
-    return r0 + (1.0 - r0) * math::pow(1.0 - cosine, 5.0)
+    return r0 + (1.0 - r0) * cstd::pow(1.0 - cosine, 5.0)
 
 fn direct_light(scene &Scene, h &Hit) Vec3:
     dark Vec3
@@ -25,7 +25,8 @@ fn direct_light(scene &Scene, h &Hit) Vec3:
     cosine f64 = h.normal.dot(light_direction)
     if cosine <= 0.0:
         return dark
-    if scene.occluded(Ray::create(h.point, light_direction), HIT_EPSILON, distance):
+    shadow Ray = Ray::create(h.point, light_direction)
+    if scene.occluded(&shadow, HIT_EPSILON, distance):
         return dark
     return scene.light_color * cosine
 
@@ -43,8 +44,8 @@ fn bounce(r &Ray, h &Hit) Vec3:
             eta f64 = m.ior
             if h.front_face:
                 eta = 1.0 / m.ior
-            cos_theta f64 = math::fmin(r.direction.neg().dot(h.normal), 1.0)
-            sin_theta f64 = math::sqrt(1.0 - cos_theta * cos_theta)
+            cos_theta f64 = cstd::fmin(r.direction.neg().dot(h.normal), 1.0)
+            sin_theta f64 = cstd::sqrt(1.0 - cos_theta * cos_theta)
             total_reflection bool = eta * sin_theta > 1.0
             if total_reflection or reflectance(cos_theta, eta) > random::uniform():
                 return r.direction.reflect(h.normal)
@@ -71,4 +72,4 @@ fn trace(scene &Scene, start Ray) Vec3:
     return result
 
 fn channel(value f64) u8:
-    return (255.99 * math::sqrt(math::fmin(value, 1.0))) as u8
+    return (255.99 * cstd::sqrt(cstd::fmin(value, 1.0))) as u8
