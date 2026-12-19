@@ -15,7 +15,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="480" alt="path-traced room with rolling balls">
+  <video src="assets/demo.mp4" width="480" autoplay muted loop playsinline>
+    <img src="assets/demo.gif" width="480" alt="path-traced room with rolling balls">
+  </video>
 </p>
 
 ```
@@ -57,4 +59,4 @@ Needs `libsdl2` on the machine (`apt install libsdl2-dev` / `brew install sdl2`)
   <img src="assets/render-light.svg" alt="rays bounce through the cornell-style room into the pixel buffer">
 </picture>
 
-Demo clip is `assets/demo.gif` and `assets/demo.mp4`.
+Demo clip is `assets/demo.mp4`.
