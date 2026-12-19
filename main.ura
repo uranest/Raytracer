@@ -8,12 +8,19 @@ use "./src/scene"
 use "./src/camera"
 use "./src/trace"
 
+proto sysconf(name i32) i64
+
 // module state so @run jobs have zero captures (submit, not sync call)
 scene Scene
 camera Camera
 accumulated Array<Vec3>
 pixels Array<Color>
+rngs Array<Rng>
 inv f64
+next_row i32
+next_slot i32
+row_lock i8[]
+worker_count i32
 
 fn to_pixel(c Vec3) Color:
     return Color::create(channel(c.x), channel(c.y), channel(c.z), 255)
@@ -23,14 +30,39 @@ fn frame_ms(start cstd::timespec) i64:
     cstd::clock_gettime(cstd::CLOCK_MONOTONIC, &now)
     return (now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000
 
-fn sample_band(start i32):
-    y i32 = start
-    while y < HEIGHT:
+fn cpu_count() i32:
+    n i64 = sysconf(CPU_ONLINE)
+    if n < 1:
+        return 1
+    if n > WORKERS:
+        return WORKERS
+    return n as i32
+
+fn take_row() i32:
+    cstd::pthread_mutex_lock(row_lock)
+    y i32 = next_row
+    next_row += 1
+    cstd::pthread_mutex_unlock(row_lock)
+    return y
+
+fn claim_slot() i32:
+    cstd::pthread_mutex_lock(row_lock)
+    id i32 = next_slot
+    next_slot += 1
+    cstd::pthread_mutex_unlock(row_lock)
+    return id
+
+// zero captures: @run submits. a captured id makes the compiler call this on main.
+fn sample_rows():
+    id i32 = claim_slot()
+    while True:
+        y i32 = take_row()
+        if y >= HEIGHT:
+            return
         for x in Range::create(0, WIDTH):
             i i32 = y * WIDTH + x
-            accumulated[i] += trace(&scene, camera.ray_for(x, y))
+            accumulated[i] += trace(&scene, camera.ray_for(x, y, &rngs[id]), &rngs[id])
             pixels[i] = to_pixel(accumulated[i] * inv)
-        y += WORKERS
 
 fn main() i32:
     match Window::create("ura raytracer", WIDTH, HEIGHT):
@@ -40,8 +72,11 @@ fn main() i32:
         case pending():
             return 1
         case ok(window):
+            worker_count = cpu_count()
             arena Heap = Heap::arena(1024 * 1024)
-            workers Pool = Pool::async(WORKERS)
+            workers Pool = Pool::async(worker_count)
+            row_lock = cstd::calloc(1 as u64, MUTEX_BYTES as u64)
+            cstd::pthread_mutex_init(row_lock, [])
             @heap arena:
             scene = Scene::create()
             camera = Camera::create(WIDTH, HEIGHT)
@@ -50,6 +85,9 @@ fn main() i32:
             accumulated.resize(WIDTH * HEIGHT)
             pixels.reserve(WIDTH * HEIGHT)
             pixels.resize(WIDTH * HEIGHT)
+            rngs.reserve(worker_count)
+            for id in Range::create(0, worker_count):
+                rngs.push(Rng::create((id * 9781 + 6271) as u32))
             samples i32 = 0
             event Event
 
@@ -83,42 +121,24 @@ fn main() i32:
                         camera.move(step)
                         changed = True
 
-                if changed:
-                    samples = 0
-                    dark Vec3
-                    for i in Range::create(0, WIDTH * HEIGHT):
-                        accumulated[i] = dark
+                scene.step_balls()
+                samples = 0
+                dark Vec3
+                for i in Range::create(0, WIDTH * HEIGHT):
+                    accumulated[i] = dark
 
                 started cstd::timespec
                 cstd::clock_gettime(cstd::CLOCK_MONOTONIC, &started)
-                samples += 1
-                inv = 1.0 / (samples as f64)
-
-                @run workers:
-                sample_band(0)
-                @end
-                @run workers:
-                sample_band(1)
-                @end
-                @run workers:
-                sample_band(2)
-                @end
-                @run workers:
-                sample_band(3)
-                @end
-                @run workers:
-                sample_band(4)
-                @end
-                @run workers:
-                sample_band(5)
-                @end
-                @run workers:
-                sample_band(6)
-                @end
-                @run workers:
-                sample_band(7)
-                @end
-                workers.wait()
+                for s in Range::create(0, FRAME_SAMPLES):
+                    samples += 1
+                    inv = 1.0 / (samples as f64)
+                    next_row = 0
+                    next_slot = 0
+                    for n in Range::create(0, worker_count):
+                        @run workers:
+                        sample_rows()
+                        @end
+                    workers.wait()
 
                 match window.draw(&pixels):
                     case fail(e):
@@ -127,6 +147,8 @@ fn main() i32:
                     case pending():
                     case ok(_):
                 window.present()
-                window.set_title($"{frame_ms(started)} ms | {samples} samples | {WORKERS} workers")
+                window.set_title($"{frame_ms(started)} ms | {samples} samples | {worker_count} workers")
+            cstd::pthread_mutex_destroy(row_lock)
+            cstd::free(row_lock)
             @end
     return 0

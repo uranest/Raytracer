@@ -1,8 +1,32 @@
+fn in_triangle(p Vec3, a Vec3, b Vec3, c Vec3) bool:
+    v0 Vec3 = c - a
+    v1 Vec3 = b - a
+    v2 Vec3 = p - a
+    d00 f64 = v0.dot(v0)
+    d01 f64 = v0.dot(v1)
+    d02 f64 = v0.dot(v2)
+    d11 f64 = v1.dot(v1)
+    d12 f64 = v1.dot(v2)
+    denom f64 = d00 * d11 - d01 * d01
+    if cstd::fabs(denom) < PARALLEL_EPSILON:
+        return False
+    u f64 = (d11 * d02 - d01 * d12) / denom
+    v f64 = (d00 * d12 - d01 * d02) / denom
+    return u >= 0.0 and v >= 0.0 and u + v <= 1.0
+
 template<T>:
     fn closest_in(shapes &Array<T>, r &Ray, t_min f64, closest &f64, h &Hit):
         for i in Range::create(0, shapes.size()):
             if shapes[i].intersect(&r, t_min, closest, &h):
                 closest = h.t
+
+template<T>:
+    fn hit_any(shapes &Array<T>, r &Ray, t_min f64, t_max f64) bool:
+        ignored Hit
+        for i in Range::create(0, shapes.size()):
+            if shapes[i].intersect(&r, t_min, t_max, &ignored):
+                return True
+        return False
 
 struct Scene:
     spheres Array<Sphere>

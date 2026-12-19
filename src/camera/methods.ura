@@ -48,8 +48,8 @@ fn move(local Vec3):
     self.position += self.right * local.x + self.up * local.y + self.back * local.z
     self.update()
 
-fn ray_for(x i32, y i32) Ray:
-    px f64 = (x as f64) + random::between(-0.5, 0.5)
-    py f64 = (y as f64) + random::between(-0.5, 0.5)
+fn ray_for(x i32, y i32, rng &Rng) Ray:
+    px f64 = (x as f64) + rng.between(-0.5, 0.5)
+    py f64 = (y as f64) + rng.between(-0.5, 0.5)
     target Vec3 = self.first_pixel + self.pixel_right * px + self.pixel_down * py
     return Ray::create(self.position, (target - self.position).normalize())

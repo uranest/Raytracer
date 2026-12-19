@@ -30,11 +30,11 @@ fn direct_light(scene &Scene, h &Hit) Vec3:
         return dark
     return scene.light_color * cosine
 
-fn bounce(r &Ray, h &Hit) Vec3:
+fn bounce(r &Ray, h &Hit, rng &Rng) Vec3:
     m Material = h.material
     match m.kind:
         case Surface::DIFFUSE:
-            scattered Vec3 = h.normal + random::unit_vector()
+            scattered Vec3 = h.normal + rng.unit_vector()
             if scattered.length_squared() < PARALLEL_EPSILON:
                 return h.normal
             return scattered
@@ -47,12 +47,12 @@ fn bounce(r &Ray, h &Hit) Vec3:
             cos_theta f64 = cstd::fmin(r.direction.neg().dot(h.normal), 1.0)
             sin_theta f64 = cstd::sqrt(1.0 - cos_theta * cos_theta)
             total_reflection bool = eta * sin_theta > 1.0
-            if total_reflection or reflectance(cos_theta, eta) > random::uniform():
+            if total_reflection or reflectance(cos_theta, eta) > rng.uniform():
                 return r.direction.reflect(h.normal)
             return r.direction.refract(h.normal, eta)
     return h.normal
 
-fn trace(scene &Scene, start Ray) Vec3:
+fn trace(scene &Scene, start Ray, rng &Rng) Vec3:
     r Ray = start
     result Vec3
     throughput Vec3 = {
@@ -68,7 +68,7 @@ fn trace(scene &Scene, start Ray) Vec3:
         if h.material.kind == Surface::DIFFUSE:
             result += throughput * h.material.color * direct_light(&scene, &h)
         throughput = throughput * h.material.color
-        r = Ray::create(h.point, bounce(&r, &h).normalize())
+        r = Ray::create(h.point, bounce(&r, &h, &rng).normalize())
     return result
 
 fn channel(value f64) u8:

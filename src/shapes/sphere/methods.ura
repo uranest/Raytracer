@@ -3,7 +3,20 @@ pub fn create(center Vec3, radius f64, material Material) Sphere:
     s.center = center
     s.radius = radius
     s.material = material
+    s.vel = { x: 0.0, y: 0.0, z: 0.0 }
+    s.spin = 0.0
+    s.axis = { x: 1.0, y: 0.0, z: 0.0 }
+    s.rolls = False
     return s
+
+fn ball_color(point Vec3) Vec3:
+    local Vec3 = (point - self.center) / self.radius
+    c f64 = cstd::cos(-self.spin)
+    s f64 = cstd::sin(-self.spin)
+    turned Vec3 = local * c + self.axis.cross(local) * s + self.axis * (self.axis.dot(local) * (1.0 - c))
+    if turned.x > 0.0:
+        return self.material.color * 0.28
+    return self.material.color
 
 fn intersect(r &Ray, t_min f64, t_max f64, h &Hit) bool:
     oc Vec3 = r.origin - self.center

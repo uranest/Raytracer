@@ -27,16 +27,21 @@ fn intersect(r &Ray, t_min f64, t_max f64, h &Hit) bool:
             root f64 = cstd::sqrt(discriminant)
             t0 f64 = cstd::fmin((-half_b - root) / a, (-half_b + root) / a)
             t1 f64 = cstd::fmax((-half_b - root) / a, (-half_b + root) / a)
-            roots Array<f64> = [t0, t1]
-            for t in roots:
-                cone_h f64 = ob_axis + t * dir_axis
-                is_closer bool = t > t_min and t < best_t
-                is_inside bool = cone_h >= 0.0 and cone_h <= self.height
+            cone_h f64 = ob_axis + t0 * dir_axis
+            is_closer bool = t0 > t_min and t0 < best_t
+            is_inside bool = cone_h >= 0.0 and cone_h <= self.height
+            if is_closer and is_inside:
+                radial Vec3 = (ob_perp + dir_perp * t0).normalize()
+                best_t = t0
+                best_normal = (radial * self.height + self.axis * self.radius).normalize()
+            else:
+                cone_h = ob_axis + t1 * dir_axis
+                is_closer = t1 > t_min and t1 < best_t
+                is_inside = cone_h >= 0.0 and cone_h <= self.height
                 if is_closer and is_inside:
-                    radial Vec3 = (ob_perp + dir_perp * t).normalize()
-                    best_t = t
+                    radial Vec3 = (ob_perp + dir_perp * t1).normalize()
+                    best_t = t1
                     best_normal = (radial * self.height + self.axis * self.radius).normalize()
-                    break
     t f64 = 0.0
     down Vec3 = self.axis.neg()
     if hit_disk(&r, &self.base, &down, self.radius, t_min, best_t, &t):

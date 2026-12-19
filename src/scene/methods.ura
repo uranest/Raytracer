@@ -47,7 +47,10 @@ pub fn create() Scene:
     for i in Range::create(0, palette.size()):
         angle f64 = ((i - 2) as f64) * 0.38
         center Vec3 = { x: 1.4 * cstd::sin(angle), y: 0.2, z: 1.3 - 0.9 * (1.0 - cstd::cos(angle)) }
-        s.spheres.push(Sphere::create(center, 0.2, Material::diffuse(palette[i])))
+        ball Sphere = Sphere::create(center, 0.2, Material::diffuse(palette[i]))
+        ball.rolls = True
+        ball.vel = { x: cstd::cos(angle * 2.3) * 1.35, y: 0.0, z: cstd::sin(angle * 1.7) * 1.15 }
+        s.spheres.push(ball)
 
     s.planes.push(
         Plane::create(
@@ -73,6 +76,147 @@ pub fn create() Scene:
     )
     return s
 
+fn step_balls():
+    dt f64 = 0.02
+    up Vec3 = { x: 0.0, y: 1.0, z: 0.0 }
+    for step in Range::create(0, 4):
+        for i in Range::create(0, self.spheres.size()):
+            if not self.spheres[i].rolls:
+                continue
+            self.spheres[i].vel.y = 0.0
+            self.spheres[i].center.x += self.spheres[i].vel.x * dt
+            self.spheres[i].center.z += self.spheres[i].vel.z * dt
+            self.spheres[i].center.y = self.spheres[i].radius
+            speed f64 = self.spheres[i].vel.length()
+            if speed > 0.0001:
+                self.spheres[i].axis = up.cross(self.spheres[i].vel).normalize()
+                self.spheres[i].spin += speed / self.spheres[i].radius * dt
+            if self.spheres[i].center.x < -2.2:
+                self.spheres[i].center.x = -2.2
+                if self.spheres[i].vel.x < 0.0:
+                    self.spheres[i].vel.x = -self.spheres[i].vel.x
+            if self.spheres[i].center.x > 2.2:
+                self.spheres[i].center.x = 2.2
+                if self.spheres[i].vel.x > 0.0:
+                    self.spheres[i].vel.x = -self.spheres[i].vel.x
+            if self.spheres[i].center.z < -3.4:
+                self.spheres[i].center.z = -3.4
+                if self.spheres[i].vel.z < 0.0:
+                    self.spheres[i].vel.z = -self.spheres[i].vel.z
+            if self.spheres[i].center.z > 2.1:
+                self.spheres[i].center.z = 2.1
+                if self.spheres[i].vel.z > 0.0:
+                    self.spheres[i].vel.z = -self.spheres[i].vel.z
+        for pass_i in Range::create(0, 6):
+            for i in Range::create(0, self.spheres.size()):
+                if not self.spheres[i].rolls:
+                    continue
+                for j in Range::create(0, self.spheres.size()):
+                    if i == j:
+                        continue
+                    if self.spheres[j].rolls:
+                        if i > j:
+                            continue
+                        dx f64 = self.spheres[i].center.x - self.spheres[j].center.x
+                        dz f64 = self.spheres[i].center.z - self.spheres[j].center.z
+                        dist f64 = cstd::sqrt(dx * dx + dz * dz)
+                        min_dist f64 = self.spheres[i].radius + self.spheres[j].radius
+                        if dist < 0.0001 or dist >= min_dist:
+                            continue
+                        nx f64 = dx / dist
+                        nz f64 = dz / dist
+                        push f64 = (min_dist - dist) * 0.5
+                        self.spheres[i].center.x += nx * push
+                        self.spheres[i].center.z += nz * push
+                        self.spheres[j].center.x -= nx * push
+                        self.spheres[j].center.z -= nz * push
+                        closing f64 = (self.spheres[i].vel.x - self.spheres[j].vel.x) * nx + (self.spheres[i].vel.z - self.spheres[j].vel.z) * nz
+                        if closing < 0.0:
+                            self.spheres[i].vel.x -= closing * nx
+                            self.spheres[i].vel.z -= closing * nz
+                            self.spheres[j].vel.x += closing * nx
+                            self.spheres[j].vel.z += closing * nz
+                    else:
+                        dy f64 = self.spheres[i].center.y - self.spheres[j].center.y
+                        reach f64 = self.spheres[i].radius + self.spheres[j].radius
+                        if cstd::fabs(dy) >= reach:
+                            continue
+                        min_dist f64 = cstd::sqrt(reach * reach - dy * dy)
+                        dx f64 = self.spheres[i].center.x - self.spheres[j].center.x
+                        dz f64 = self.spheres[i].center.z - self.spheres[j].center.z
+                        dist f64 = cstd::sqrt(dx * dx + dz * dz)
+                        if dist < 0.0001 or dist >= min_dist:
+                            continue
+                        nx f64 = dx / dist
+                        nz f64 = dz / dist
+                        self.spheres[i].center.x += nx * (min_dist - dist)
+                        self.spheres[i].center.z += nz * (min_dist - dist)
+                        into f64 = self.spheres[i].vel.x * nx + self.spheres[i].vel.z * nz
+                        if into < 0.0:
+                            self.spheres[i].vel.x -= 2.0 * into * nx
+                            self.spheres[i].vel.z -= 2.0 * into * nz
+                for k in Range::create(0, self.cylinders.size()):
+                    dx f64 = self.spheres[i].center.x - self.cylinders[k].center.x
+                    dz f64 = self.spheres[i].center.z - self.cylinders[k].center.z
+                    dist f64 = cstd::sqrt(dx * dx + dz * dz)
+                    min_dist f64 = self.cylinders[k].radius + self.spheres[i].radius
+                    half f64 = self.cylinders[k].height * 0.5
+                    low f64 = self.cylinders[k].center.y - half
+                    high f64 = self.cylinders[k].center.y + half
+                    ball_low f64 = self.spheres[i].center.y - self.spheres[i].radius
+                    ball_high f64 = self.spheres[i].center.y + self.spheres[i].radius
+                    if dist < 0.0001 or dist >= min_dist or ball_high < low or ball_low > high:
+                        continue
+                    nx f64 = dx / dist
+                    nz f64 = dz / dist
+                    self.spheres[i].center.x += nx * (min_dist - dist)
+                    self.spheres[i].center.z += nz * (min_dist - dist)
+                    into f64 = self.spheres[i].vel.x * nx + self.spheres[i].vel.z * nz
+                    if into < 0.0:
+                        self.spheres[i].vel.x -= 2.0 * into * nx
+                        self.spheres[i].vel.z -= 2.0 * into * nz
+                for k in Range::create(0, self.cones.size()):
+                    rise f64 = self.spheres[i].center.y - self.cones[k].base.y
+                    if rise < -self.spheres[i].radius or rise > self.cones[k].height + self.spheres[i].radius:
+                        continue
+                    along f64 = rise
+                    if along < 0.0:
+                        along = 0.0
+                    if along > self.cones[k].height:
+                        along = self.cones[k].height
+                    cone_r f64 = self.cones[k].radius * (1.0 - along / self.cones[k].height)
+                    dx f64 = self.spheres[i].center.x - self.cones[k].base.x
+                    dz f64 = self.spheres[i].center.z - self.cones[k].base.z
+                    dist f64 = cstd::sqrt(dx * dx + dz * dz)
+                    min_dist f64 = cone_r + self.spheres[i].radius
+                    if dist < 0.0001 or dist >= min_dist:
+                        continue
+                    nx f64 = dx / dist
+                    nz f64 = dz / dist
+                    self.spheres[i].center.x += nx * (min_dist - dist)
+                    self.spheres[i].center.z += nz * (min_dist - dist)
+                    into f64 = self.spheres[i].vel.x * nx + self.spheres[i].vel.z * nz
+                    if into < 0.0:
+                        self.spheres[i].vel.x -= 2.0 * into * nx
+                        self.spheres[i].vel.z -= 2.0 * into * nz
+                for k in Range::create(0, self.triangles.size()):
+                    n Vec3 = self.triangles[k].normal
+                    gap f64 = (self.spheres[i].center - self.triangles[k].a).dot(n)
+                    if cstd::fabs(gap) >= self.spheres[i].radius:
+                        continue
+                    hit Vec3 = self.spheres[i].center - n * gap
+                    if not in_triangle(hit, self.triangles[k].a, self.triangles[k].b, self.triangles[k].c):
+                        continue
+                    side f64 = 1.0
+                    if gap < 0.0:
+                        side = -1.0
+                    self.spheres[i].center += n * (side * (self.spheres[i].radius - cstd::fabs(gap)))
+                    into f64 = self.spheres[i].vel.dot(n) * side
+                    if into < 0.0:
+                        self.spheres[i].vel = self.spheres[i].vel - n * (2.0 * self.spheres[i].vel.dot(n))
+                self.spheres[i].center.y = self.spheres[i].radius
+                self.spheres[i].vel.y = 0.0
+
 fn closest_hit(r &Ray, t_min f64, t_max f64, h &Hit) bool:
     closest f64 = t_max
     closest_in<Sphere>(&self.spheres, &r, t_min, &closest, &h)
@@ -84,5 +228,16 @@ fn closest_hit(r &Ray, t_min f64, t_max f64, h &Hit) bool:
     return closest < t_max
 
 fn occluded(r &Ray, t_min f64, max_distance f64) bool:
-    ignored Hit
-    return self.closest_hit(&r, t_min, max_distance, &ignored)
+    if hit_any<Sphere>(&self.spheres, &r, t_min, max_distance):
+        return True
+    if hit_any<Plane>(&self.planes, &r, t_min, max_distance):
+        return True
+    if hit_any<Triangle>(&self.triangles, &r, t_min, max_distance):
+        return True
+    if hit_any<Rectangle>(&self.rectangles, &r, t_min, max_distance):
+        return True
+    if hit_any<Cylinder>(&self.cylinders, &r, t_min, max_distance):
+        return True
+    if hit_any<Cone>(&self.cones, &r, t_min, max_distance):
+        return True
+    return False

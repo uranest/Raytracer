@@ -23,22 +23,28 @@ fn intersect(r &Ray, t_min f64, t_max f64, h &Hit) bool:
         discriminant f64 = half_b * half_b - a * c
         if discriminant >= 0.0:
             root f64 = cstd::sqrt(discriminant)
-            roots Array<f64> = [(-half_b - root) / a, (-half_b + root) / a]
-            for t in roots:
-                side_h f64 = oc_axis + t * dir_axis
-                is_closer bool = t > t_min and t < best_t
+            t0 f64 = (-half_b - root) / a
+            t1 f64 = (-half_b + root) / a
+            side_h f64 = oc_axis + t0 * dir_axis
+            is_closer bool = t0 > t_min and t0 < best_t
+            if is_closer and cstd::fabs(side_h) <= half_height:
+                best_t = t0
+                best_normal = (oc_perp + dir_perp * t0) / self.radius
+            else:
+                side_h = oc_axis + t1 * dir_axis
+                is_closer = t1 > t_min and t1 < best_t
                 if is_closer and cstd::fabs(side_h) <= half_height:
-                    best_t = t
-                    best_normal = (oc_perp + dir_perp * t) / self.radius
-                    break
-    sides Array<f64> = [-1.0, 1.0]
-    for side in sides:
+                    best_t = t1
+                    best_normal = (oc_perp + dir_perp * t1) / self.radius
+    side f64 = -1.0
+    while side <= 1.0:
         cap_normal Vec3 = self.axis * side
         cap_center Vec3 = self.center + cap_normal * half_height
         t f64 = 0.0
         if hit_disk(&r, &cap_center, &cap_normal, self.radius, t_min, best_t, &t):
             best_t = t
             best_normal = cap_normal
+        side += 2.0
     if best_t >= t_max:
         return False
     self.set_hit(&h, &r, best_t, best_normal)

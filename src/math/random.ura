@@ -1,18 +1,27 @@
-mod random:
-    RAND_RANGE f64 = 2147483648.0
+struct Rng:
+    state u32
+
+    pub fn create(seed u32) Rng:
+        rng Rng
+        rng.state = seed * 747796405 + 2891336453
+        return rng
+
+    fn next() u32:
+        self.state = self.state * 1664525 + 1013904223
+        return self.state
 
     fn uniform() f64:
-        return cstd::rand() as f64 / RAND_RANGE
+        return (self.next() as f64) / 4294967296.0
 
     fn between(low f64, high f64) f64:
-        return low + (high - low) * uniform()
+        return low + (high - low) * self.uniform()
 
     fn unit_vector() Vec3:
         while True:
             p Vec3 = {
-                x: between(-1.0, 1.0),
-                y: between(-1.0, 1.0),
-                z: between(-1.0, 1.0)
+                x: self.between(-1.0, 1.0),
+                y: self.between(-1.0, 1.0),
+                z: self.between(-1.0, 1.0)
             }
             len2 f64 = p.length_squared()
             if len2 > 0.000001 and len2 <= 1.0:

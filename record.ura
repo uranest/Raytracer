@@ -36,6 +36,7 @@ fn main() i32:
         step = os::argv[2].to_int()
     scene Scene = Scene::create()
     camera Camera = Camera::create(W, H)
+    rng Rng = Rng::create(6271)
     header String = String::create("P6\n")
     header += String::create(W)
     header += " "
@@ -57,7 +58,7 @@ fn main() i32:
             for x in Range::create(0, W):
                 color Vec3
                 for s in Range::create(0, SAMPLES):
-                    color += trace(&scene, camera.ray_for(x, y))
+                    color += trace(&scene, camera.ray_for(x, y, &rng), &rng)
                 color = color / (SAMPLES as f64)
                 pixels.push(byte(color.x))
                 pixels.push(byte(color.y))

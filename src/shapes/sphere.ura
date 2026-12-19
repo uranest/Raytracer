@@ -1,5 +1,9 @@
 struct Sphere from Shape:
     center Vec3
     radius f64
+    vel Vec3
+    spin f64
+    axis Vec3
+    rolls bool
 
     use "./sphere/methods"
