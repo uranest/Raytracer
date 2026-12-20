@@ -32,8 +32,8 @@ fn main() i32:
     first i32 = 0
     step i32 = 1
     if os::argc == 3:
-        first = os::argv[1].to_int()
-        step = os::argv[2].to_int()
+        first = os::argv[1].toInt()
+        step = os::argv[2].toInt()
     scene Scene = Scene::create()
     camera Camera = Camera::create(W, H)
     rng Rng = Rng::create(6271)
@@ -65,7 +65,7 @@ fn main() i32:
                 pixels.push(byte(color.z))
 
         file File
-        match File::create(frame_name(frame), "w"):
+        match File::create(frame_name(frame)):
             case fail(e):
                 io::err(e.chars())
                 return 1

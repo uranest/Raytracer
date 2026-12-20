@@ -24,7 +24,7 @@
 ┌──────────────────────────────────────┐
 │  each frame adds one more sample.    │
 │  noise falls. the room wakes.        │
-│  Pool::async + @run bands the rows.  │
+│  Pool::create + @run bands the rows. │
 └──────────────────────────────────────┘
 ```
 
@@ -50,7 +50,7 @@ Needs `libsdl2` on the machine (`apt install libsdl2-dev` / `brew install sdl2`)
 
 - `@/graphics` `Window` + `Promise` open
 - `@heap` arena for pixel / accumulation buffers
-- `Pool::async` + `@run` — one band per worker, `wait()` per frame
+- `Pool::create` + `@run` — one band per worker, `wait()` per frame
 - `Array.reserve` · `Range` · flat `Vec3` math
 - progressive path tracing (one sample per frame)
 
