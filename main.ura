@@ -138,7 +138,6 @@ fn play(window &Window) i32:
                 io::err(e.chars())
                 return 1
             case pending():
-            case ok(_):
         window.present()
         window.set_title($"{frame_ms(started)} ms | {samples} samples | {worker_count} workers")
     cstd::pthread_mutex_destroy(row_lock)

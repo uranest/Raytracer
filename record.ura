@@ -64,15 +64,14 @@ fn main() i32:
                 pixels.push(byte(color.y))
                 pixels.push(byte(color.z))
 
-        file File
-        match File::create(frame_name(frame)):
-            case fail(e):
-                io::err(e.chars())
-                return 1
-            case pending():
-                return 1
-            case ok(f):
-                file = f
+        file File = match File::create(frame_name(frame)):
+                    case fail(e):
+                        io::err(e.chars())
+                        return 1
+                    case pending():
+                        return 1
+                    case ok(f):
+                        f
 
         match file.write(header):
             case fail(e):
@@ -80,14 +79,12 @@ fn main() i32:
                 return 1
             case pending():
                 return 1
-            case ok(_):
         match file.write(pixels):
             case fail(e):
                 io::err(e.chars())
                 return 1
             case pending():
                 return 1
-            case ok(_):
         file.close()
         io::out($"frame {frame + 1}/{FRAMES}\n")
     return 0
