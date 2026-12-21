@@ -25,7 +25,7 @@ fn direct_light(scene &Scene, h &Hit) Vec3:
     cosine f64 = h.normal.dot(light_direction)
     if cosine <= 0.0:
         return dark
-    shadow Ray = Ray::create(h.point, light_direction)
+    shadow Ray = Ray::new(h.point, light_direction)
     if scene.occluded(&shadow, HIT_EPSILON, distance):
         return dark
     return scene.light_color * cosine
@@ -60,7 +60,7 @@ fn trace(scene &Scene, start Ray, rng &Rng) Vec3:
         y: 1.0,
         z: 1.0
     }
-    for depth in Range::create(0, MAX_BOUNCES):
+    for depth in Range::new(0, MAX_BOUNCES):
         h Hit
         if not scene.closest_hit(&r, HIT_EPSILON, FAR, &h):
             result += throughput * sky(r.direction)
@@ -68,7 +68,7 @@ fn trace(scene &Scene, start Ray, rng &Rng) Vec3:
         if h.material.kind == Surface::DIFFUSE:
             result += throughput * h.material.color * direct_light(&scene, &h)
         throughput = throughput * h.material.color
-        r = Ray::create(h.point, bounce(&r, &h, &rng).normalize())
+        r = Ray::new(h.point, bounce(&r, &h, &rng).normalize())
     return result
 
 fn channel(value f64) u8:

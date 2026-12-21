@@ -1,4 +1,4 @@
-pub fn create(a Vec3, b Vec3, c Vec3, material Material) Triangle:
+pub fn new(a Vec3, b Vec3, c Vec3, material Material) Triangle:
     s Triangle
     s.a = a
     s.b = b

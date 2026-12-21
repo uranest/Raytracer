@@ -1,4 +1,4 @@
-pub fn create(center Vec3, radius f64, material Material) Sphere:
+pub fn new(center Vec3, radius f64, material Material) Sphere:
     s Sphere
     s.center = center
     s.radius = radius

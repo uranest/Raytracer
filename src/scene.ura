@@ -16,14 +16,14 @@ fn in_triangle(p Vec3, a Vec3, b Vec3, c Vec3) bool:
 
 template<T>:
     fn closest_in(shapes &Array<T>, r &Ray, t_min f64, closest &f64, h &Hit):
-        for i in Range::create(0, shapes.size()):
+        for i in Range::new(0, shapes.size()):
             if shapes[i].intersect(&r, t_min, closest, &h):
                 closest = h.t
 
 template<T>:
     fn hit_any(shapes &Array<T>, r &Ray, t_min f64, t_max f64) bool:
         ignored Hit
-        for i in Range::create(0, shapes.size()):
+        for i in Range::new(0, shapes.size()):
             if shapes[i].intersect(&r, t_min, t_max, &ignored):
                 return True
         return False

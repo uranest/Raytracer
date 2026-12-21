@@ -1,4 +1,4 @@
-pub fn create(corner Vec3, edge_u Vec3, edge_v Vec3, material Material) Rectangle:
+pub fn new(corner Vec3, edge_u Vec3, edge_v Vec3, material Material) Rectangle:
     s Rectangle
     n Vec3 = edge_u.cross(edge_v)
     s.corner = corner

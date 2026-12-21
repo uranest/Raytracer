@@ -1,7 +1,7 @@
 struct Rng:
     state u32
 
-    pub fn create(seed u32) Rng:
+    pub fn new(seed u32) Rng:
         rng Rng
         rng.state = seed * 747796405 + 2891336453
         return rng

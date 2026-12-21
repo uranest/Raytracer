@@ -23,7 +23,7 @@ row_lock i8[]
 worker_count i32
 
 fn to_pixel(c Vec3) Color:
-    return Color::create(channel(c.x), channel(c.y), channel(c.z), 255)
+    return Color::new(channel(c.x), channel(c.y), channel(c.z), 255)
 
 fn frame_ms(start cstd::timespec) i64:
     now cstd::timespec
@@ -59,7 +59,7 @@ fn sample_rows():
         y i32 = take_row()
         if y >= HEIGHT:
             return
-        for x in Range::create(0, WIDTH):
+        for x in Range::new(0, WIDTH):
             i i32 = y * WIDTH + x
             accumulated[i] += trace(&scene, camera.ray_for(x, y, &rngs[id]), &rngs[id])
             pixels[i] = to_pixel(accumulated[i] * inv)
@@ -67,20 +67,20 @@ fn sample_rows():
 fn play(window &Window) i32:
     worker_count = cpu_count()
     arena Heap = Heap::arena(1024 * 1024)
-    workers Pool = Pool::create(worker_count)
+    workers Pool = Pool::new(worker_count)
     row_lock = cstd::calloc(1 as u64, MUTEX_BYTES as u64)
     cstd::pthread_mutex_init(row_lock, [])
     @heap arena:
-    scene = Scene::create()
-    camera = Camera::create(WIDTH, HEIGHT)
+    scene = Scene::new()
+    camera = Camera::new(WIDTH, HEIGHT)
 
     accumulated.reserve(WIDTH * HEIGHT)
     accumulated.resize(WIDTH * HEIGHT)
     pixels.reserve(WIDTH * HEIGHT)
     pixels.resize(WIDTH * HEIGHT)
     rngs.reserve(worker_count)
-    for id in Range::create(0, worker_count):
-        rngs.push(Rng::create((id * 9781 + 6271) as u32))
+    for id in Range::new(0, worker_count):
+        rngs.push(Rng::new((id * 9781 + 6271) as u32))
     samples i32 = 0
     event Event
 
@@ -117,17 +117,17 @@ fn play(window &Window) i32:
         scene.step_balls()
         samples = 0
         dark Vec3
-        for i in Range::create(0, WIDTH * HEIGHT):
+        for i in Range::new(0, WIDTH * HEIGHT):
             accumulated[i] = dark
 
         started cstd::timespec
         cstd::clock_gettime(cstd::CLOCK_MONOTONIC, &started)
-        for s in Range::create(0, FRAME_SAMPLES):
+        for s in Range::new(0, FRAME_SAMPLES):
             samples += 1
             inv = 1.0 / (samples as f64)
             next_row = 0
             next_slot = 0
-            for n in Range::create(0, worker_count):
+            for n in Range::new(0, worker_count):
                 @run workers:
                 sample_rows()
                 @end
@@ -146,7 +146,7 @@ fn play(window &Window) i32:
     return 0
 
 fn main() i32:
-    match Window::create("ura raytracer", WIDTH, HEIGHT):
+    match Window::new("ura raytracer", WIDTH, HEIGHT):
         case fail(e):
             io::err(e.chars())
             return 1

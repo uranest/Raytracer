@@ -1,4 +1,4 @@
-pub fn create(center Vec3, axis Vec3, radius f64, height f64, material Material) Cylinder:
+pub fn new(center Vec3, axis Vec3, radius f64, height f64, material Material) Cylinder:
     s Cylinder
     s.center = center
     s.axis = axis.normalize()

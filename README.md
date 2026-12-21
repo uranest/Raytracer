@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/ura-0.0.1-2F74E8" alt="ura 0.0.1">
-  <img src="https://img.shields.io/badge/deps-core%20%7C%20math%20%7C%20posix%20%7C%20graphics-555" alt="deps">
+  <img src="https://img.shields.io/badge/deps-core%20%7C%20math%20%7C%20graphics-555" alt="deps">
   <img src="https://img.shields.io/badge/link-SDL2%20%2B%20libm-555" alt="link">
 </p>
 
@@ -24,7 +24,7 @@
 ┌──────────────────────────────────────┐
 │  each frame adds one more sample.    │
 │  noise falls. the room wakes.        │
-│  Pool::create + @run bands the rows. │
+│  Pool::new + @run bands the rows. │
 └──────────────────────────────────────┘
 ```
 
@@ -50,7 +50,7 @@ Needs `libsdl2` on the machine (`apt install libsdl2-dev` / `brew install sdl2`)
 
 - `@/graphics` `Window` + `Promise` open
 - `@heap` arena for pixel / accumulation buffers
-- `Pool::create` + `@run` — one band per worker, `wait()` per frame
+- `Pool::new` + `@run` — one band per worker, `wait()` per frame
 - `Array.reserve` · `Range` · flat `Vec3` math
 - progressive path tracing (one sample per frame)
 

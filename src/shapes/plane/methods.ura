@@ -1,4 +1,4 @@
-pub fn create(point Vec3, normal Vec3, material Material) Plane:
+pub fn new(point Vec3, normal Vec3, material Material) Plane:
     s Plane
     s.point = point
     s.normal = normal.normalize()

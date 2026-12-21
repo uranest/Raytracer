@@ -1,4 +1,4 @@
-pub fn create(width i32, height i32) Camera:
+pub fn new(width i32, height i32) Camera:
     c Camera
     c.width = width
     c.height = height
@@ -52,4 +52,4 @@ fn ray_for(x i32, y i32, rng &Rng) Ray:
     px f64 = (x as f64) + rng.between(-0.5, 0.5)
     py f64 = (y as f64) + rng.between(-0.5, 0.5)
     target Vec3 = self.first_pixel + self.pixel_right * px + self.pixel_down * py
-    return Ray::create(self.position, (target - self.position).normalize())
+    return Ray::new(self.position, (target - self.position).normalize())

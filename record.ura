@@ -1,5 +1,4 @@
 use "@/core"
-use "@/posix"
 
 use "./src/config"
 use "./src/math"
@@ -19,12 +18,12 @@ fn byte(value f64) char:
     return ((255.99 * cstd::sqrt(cstd::fmin(value, 1.0))) as i32) as char
 
 fn frame_name(index i32) String:
-    name String = String::create("frames/frame_")
+    name String = String::new("frames/frame_")
     if index < 100:
         name += "0"
     if index < 10:
         name += "0"
-    name += String::create(index)
+    name += String::new(index)
     name += ".ppm"
     return name
 
@@ -32,18 +31,18 @@ fn main() i32:
     first i32 = 0
     step i32 = 1
     if os::argc == 3:
-        first = os::argv[1].toInt()
-        step = os::argv[2].toInt()
-    scene Scene = Scene::create()
-    camera Camera = Camera::create(W, H)
-    rng Rng = Rng::create(6271)
-    header String = String::create("P6\n")
-    header += String::create(W)
+        first = os::argv[1].to<i32>()
+        step = os::argv[2].to<i32>()
+    scene Scene = Scene::new()
+    camera Camera = Camera::new(W, H)
+    rng Rng = Rng::new(6271)
+    header String = String::new("P6\n")
+    header += String::new(W)
     header += " "
-    header += String::create(H)
+    header += String::new(H)
     header += "\n255\n"
 
-    for frame in Range::create(first, FRAMES, step):
+    for frame in Range::new(first, FRAMES, step):
         angle f64 = 0.6 * cstd::sin((frame as f64) * 2.0 * cstd::PI / (FRAMES as f64))
         camera.position = {
             x: RADIUS * cstd::sin(angle),
@@ -54,17 +53,17 @@ fn main() i32:
         camera.update()
 
         pixels String
-        for y in Range::create(0, H):
-            for x in Range::create(0, W):
+        for y in Range::new(0, H):
+            for x in Range::new(0, W):
                 color Vec3
-                for s in Range::create(0, SAMPLES):
+                for s in Range::new(0, SAMPLES):
                     color += trace(&scene, camera.ray_for(x, y, &rng), &rng)
                 color = color / (SAMPLES as f64)
                 pixels.push(byte(color.x))
                 pixels.push(byte(color.y))
                 pixels.push(byte(color.z))
 
-        file File = match File::create(frame_name(frame)):
+        file File = match File::new(frame_name(frame)):
                     case fail(e):
                         io::err(e.chars())
                         return 1
