@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/ura-0.0.1-2F74E8" alt="ura 0.0.1">
-  <img src="https://img.shields.io/badge/deps-core%20%7C%20math%20%7C%20graphics-555" alt="deps">
+  <img src="https://img.shields.io/badge/deps-core%20%7C%20graphics-555" alt="deps">
   <img src="https://img.shields.io/badge/link-SDL2%20%2B%20libm-555" alt="link">
 </p>
 
@@ -60,3 +60,9 @@ Needs `libsdl2` on the machine (`apt install libsdl2-dev` / `brew install sdl2`)
 </picture>
 
 Demo clip is `assets/demo.mp4`.
+
+## Stack
+
+- [uranest/ura](https://github.com/uranest/ura)
+- [uranest/core](https://github.com/uranest/core)
+- [uranest/graphics](https://github.com/uranest/graphics)

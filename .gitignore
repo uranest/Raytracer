@@ -1,3 +1,9 @@
 build/
 deps/
 frames/
+@/
+main
+*.ll
+*.o
+*.ucg
+*.ast
