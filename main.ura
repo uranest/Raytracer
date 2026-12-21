@@ -19,7 +19,7 @@ rngs Array<Rng>
 inv f64
 next_row i32
 next_slot i32
-row_lock i8[]
+rowLock Mutex
 worker_count i32
 
 fn to_pixel(c Vec3) Color:
@@ -39,17 +39,17 @@ fn cpu_count() i32:
     return n as i32
 
 fn take_row() i32:
-    cstd::pthread_mutex_lock(row_lock)
+    rowLock.lock()
     y i32 = next_row
     next_row += 1
-    cstd::pthread_mutex_unlock(row_lock)
+    rowLock.unlock()
     return y
 
 fn claim_slot() i32:
-    cstd::pthread_mutex_lock(row_lock)
+    rowLock.lock()
     id i32 = next_slot
     next_slot += 1
-    cstd::pthread_mutex_unlock(row_lock)
+    rowLock.unlock()
     return id
 
 // zero captures: @run submits. a captured id makes the compiler call this on main.
@@ -68,8 +68,10 @@ fn play(window &Window) i32:
     worker_count = cpu_count()
     arena Heap = Heap::arena(1024 * 1024)
     workers Pool = Pool::new(worker_count)
-    row_lock = cstd::calloc(1 as u64, MUTEX_BYTES as u64)
-    cstd::pthread_mutex_init(row_lock, [])
+    rowLock = Mutex::new()
+    if not rowLock.ready:
+        io::err("raytracer: mutex failed\n")
+        return 1
     @heap arena:
     scene = Scene::new()
     camera = Camera::new(WIDTH, HEIGHT)
@@ -140,8 +142,7 @@ fn play(window &Window) i32:
             case pending():
         window.present()
         window.set_title($"{frame_ms(started)} ms | {samples} samples | {worker_count} workers")
-    cstd::pthread_mutex_destroy(row_lock)
-    cstd::free(row_lock)
+    rowLock.close()
     @end
     return 0
 

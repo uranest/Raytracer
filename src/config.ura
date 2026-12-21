@@ -1,7 +1,6 @@
 WIDTH            i32 = 800
 HEIGHT           i32 = 800
 WORKERS          i32 = 64
-MUTEX_BYTES      i32 = 40
 CPU_ONLINE       i32 = 84
 MAX_BOUNCES      i32 = 5
 HIT_EPSILON      f64 = 0.001
