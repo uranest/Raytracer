@@ -66,3 +66,5 @@ Demo clip is `assets/demo.mp4`.
 - [uranest/ura](https://github.com/uranest/ura)
 - [uranest/core](https://github.com/uranest/core)
 - [uranest/graphics](https://github.com/uranest/graphics)
+- [uranest.github.io/website](https://uranest.github.io/website)
+- [github.com/uranest](https://github.com/uranest)
