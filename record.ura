@@ -67,10 +67,8 @@ fn main() i32:
                     case fail(e):
                         io::err(e.chars())
                         return 1
-                    case pending():
-                        return 1
-                    case ok(f):
-                        f
+                    case pending(): return 1
+                    case ok(f):     f
 
         match file.write(header):
             case fail(e):
