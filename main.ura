@@ -11,6 +11,9 @@ use "./src/trace"
 proto sysconf(name i32) i64
 
 // module state so @run jobs have zero captures (submit, not sync call)
+// the arena is module state too: scene and the buffers come from it,
+// and they are cleaned at exit, so it has to outlive play()
+arena Heap
 scene Scene
 camera Camera
 accumulated Array<Vec3>
@@ -23,7 +26,7 @@ rowLock Mutex
 worker_count i32
 
 fn to_pixel(c Vec3) Color:
-    return Color::new(channel(c.x), channel(c.y), channel(c.z), 255)
+    return Color::create(channel(c.x), channel(c.y), channel(c.z), 255)
 
 fn frame_ms(start cstd::timespec) i64:
     now cstd::timespec
@@ -66,7 +69,7 @@ fn sample_rows():
 
 fn play(window &Window) i32:
     worker_count = cpu_count()
-    arena Heap = Heap::arena(1024 * 1024)
+    arena = Heap::arena(1024 * 1024)
     workers Pool = Pool::new(worker_count)
     rowLock = Mutex::new()
     if not rowLock.ready:
@@ -147,7 +150,7 @@ fn play(window &Window) i32:
     return 0
 
 fn main() i32:
-    match Window::new("ura raytracer", WIDTH, HEIGHT):
+    match Window::create("ura raytracer", WIDTH, HEIGHT):
         case fail(e):
             io::err(e.chars())
             return 1

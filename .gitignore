@@ -9,3 +9,4 @@ main
 *.ast
 
 .cursor/
+check

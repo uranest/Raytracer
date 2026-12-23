@@ -1,2 +1,3 @@
-dep core 0.0.1 https://github.com/uranest/core 465a8ac
-dep graphics 0.0.1 https://github.com/uranest/graphics 7abfa3c
+dep core 0.0.1 https://github.com/uranest/core eb34b01
+dep graphics 0.0.1 https://github.com/uranest/graphics 1ced2a6
+dep cstd 0.0.1 https://github.com/uranest/cstd a2f23b9
