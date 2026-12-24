@@ -63,7 +63,7 @@ fn main() i32:
                 pixels.push(byte(color.y))
                 pixels.push(byte(color.z))
 
-        file File = match File::new(frame_name(frame)):
+        file File = match File::create(frame_name(frame)):
                     case fail(e):
                         io::err(e.chars())
                         return 1

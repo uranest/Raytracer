@@ -26,7 +26,7 @@ rowLock Mutex
 worker_count i32
 
 fn to_pixel(c Vec3) Color:
-    return Color::create(channel(c.x), channel(c.y), channel(c.z), 255)
+    return Color::new(channel(c.x), channel(c.y), channel(c.z), 255)
 
 fn frame_ms(start cstd::timespec) i64:
     now cstd::timespec
@@ -150,7 +150,7 @@ fn play(window &Window) i32:
     return 0
 
 fn main() i32:
-    match Window::create("ura raytracer", WIDTH, HEIGHT):
+    match Window::open("ura raytracer", WIDTH, HEIGHT):
         case fail(e):
             io::err(e.chars())
             return 1
